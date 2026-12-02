@@ -5,6 +5,7 @@
 /* TEST ONLY: ?d=2026-12-05 pins "today". Do not commit this file. */
 (function(){const p=new URLSearchParams(location.search).get('d');if(!p)return;const [y,m,d]=p.split('-').map(Number);const R=Date;const t=new R(y,m-1,d,20,0,0).getTime();class D extends R{constructor(...a){if(a.length===0){super(t);}else{super(...a);}}static now(){return t;}}window.Date=D;})();
 </script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ココロの途中下車 For NR赤坂st.</title>
@@ -539,7 +540,11 @@
             pointer-events: none;
         }
         @media (max-width: 640px) {
-            .station-christmas-tree-layer img { top: -5.9%; }
+            .station-christmas-tree-layer .station-christmas-tree-image {
+                left: -5.8%;
+                top: -14.0%;
+                width: 26%;
+            }
         }
         @keyframes stationChristmasTreeTwinkle {
             from { opacity: 0.1; }
