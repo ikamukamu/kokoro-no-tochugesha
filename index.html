@@ -517,6 +517,36 @@
             height: auto;
             pointer-events: none;
         }
+        .station-christmas-tree-layer {
+            position: absolute;
+            top: var(--nr-sky-extension);
+            left: 0;
+            width: 100%;
+            aspect-ratio: 2 / 1;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .station-christmas-tree-layer img {
+            position: absolute;
+            left: -4.8%;
+            top: -14.0%;
+            width: 20%;
+            height: auto;
+            pointer-events: none;
+        }
+        @media (max-width: 640px) {
+            .station-christmas-tree-layer img { top: -5.9%; }
+        }
+        @keyframes stationChristmasTreeTwinkle {
+            from { opacity: 0.1; }
+            to { opacity: 1; }
+        }
+        .station-christmas-tree-light-1 { animation: stationChristmasTreeTwinkle 2.4s ease-in-out -0.7s infinite alternate; }
+        .station-christmas-tree-light-2 { animation: stationChristmasTreeTwinkle 3.1s ease-in-out -1.8s infinite alternate; }
+        .station-christmas-tree-light-3 { animation: stationChristmasTreeTwinkle 2.7s ease-in-out -1.1s infinite alternate; }
+        @media (prefers-reduced-motion: reduce) {
+            .station-christmas-tree-light { animation: none; opacity: 1; }
+        }
         .station-season-falling-leaves {
             position: absolute;
             inset: 0;
@@ -2282,6 +2312,17 @@
 
             document.querySelectorAll('[data-station-season]').forEach(element => element.remove());
             const season = STATION_SEASONS.find(item => isDateWithinStationSeason(date, item));
+            const isChristmas = isDateWithinStationSeason(date, {
+                start: { month: 12, day: 1 },
+                end: { month: 12, day: 25 }
+            });
+            const expressImage = document.querySelector('.kokoro-express-image');
+            if (expressImage) {
+                expressImage.dataset.defaultSrc ||= expressImage.getAttribute('src');
+                expressImage.src = isChristmas
+                    ? 'assets/images/season/christmas/train_christmas.webp'
+                    : expressImage.dataset.defaultSrc;
+            }
             backgrounds.forEach(image => {
                 image.dataset.defaultSrc ||= image.getAttribute('src');
                 image.src = season?.background || image.dataset.defaultSrc;
@@ -2312,6 +2353,28 @@
                 foregroundImage.setAttribute('aria-hidden', 'true');
                 foreground.appendChild(foregroundImage);
                 overlay.before(foreground);
+            }
+
+            if (isChristmas) {
+                const treeLayer = document.createElement('div');
+                treeLayer.className = 'station-christmas-tree-layer';
+                treeLayer.dataset.stationSeason = 'christmas';
+                treeLayer.setAttribute('aria-hidden', 'true');
+                const treeImages = [
+                    ['assets/images/season/christmas/tree.webp', ''],
+                    ['assets/images/season/christmas/tree_lights_1.webp', 'station-christmas-tree-light station-christmas-tree-light-1'],
+                    ['assets/images/season/christmas/tree_lights_2.webp', 'station-christmas-tree-light station-christmas-tree-light-2'],
+                    ['assets/images/season/christmas/tree_lights_3.webp', 'station-christmas-tree-light station-christmas-tree-light-3']
+                ];
+                treeImages.forEach(([src, className]) => {
+                    const treeImage = document.createElement('img');
+                    treeImage.src = src;
+                    treeImage.alt = '';
+                    treeImage.setAttribute('aria-hidden', 'true');
+                    if (className) treeImage.className = className;
+                    treeLayer.appendChild(treeImage);
+                });
+                overlay.before(treeLayer);
             }
 
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
