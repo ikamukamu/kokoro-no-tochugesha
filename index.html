@@ -298,6 +298,14 @@
             .breathing-stamp-image.is-stamped { animation: breathing-stamp-fade 180ms ease-out both; }
             @keyframes breathing-stamp-fade { from { opacity: 0; } to { opacity: 1; } }
         }
+        .breath-ledger-page { background-color: #faf7ef; background-image: radial-gradient(#e8e0d1 .8px, transparent .8px), linear-gradient(#fffdf8, #f7f1e5); background-size: 9px 9px, 100% 100%; }
+        .breath-ledger-stamp-frame { position: relative; display: flex; min-height: 9.5rem; flex-direction: column; align-items: center; justify-content: center; border: 1.5px dashed #9b8060; border-radius: .8rem; background: rgba(255,255,255,.48); padding: .55rem .35rem; }
+        .breath-ledger-stamp-image { width: min(100%, 132px); aspect-ratio: 1; object-fit: contain; transform: rotate(var(--ledger-tilt)); }
+        .breath-ledger-calendar-cell { min-height: 6.25rem; min-width: 0; }
+        .breath-ledger-day-button { min-height: 6.25rem; }
+        .breath-ledger-month-nav { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border: 1.5px solid #9b8060; border-radius: .7rem; background: rgba(255,255,255,.85); color: #493a2b; }
+        .breath-ledger-tag { display: block; overflow: hidden; max-width: 100%; border: 1px solid currentColor; border-radius: 999px; padding: .12rem .25rem; font-size: 8px; font-weight: 900; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+        @media (max-width: 420px) { .breath-ledger-stamp-frame { min-height: 7.5rem; } .breath-ledger-stamp-image { width: min(100%, 92px); } .breath-ledger-calendar-cell, .breath-ledger-day-button { min-height: 5.35rem; } .breath-ledger-calendar-cell { padding: .15rem !important; } .breath-ledger-tag { padding: .1rem .12rem; font-size: 7px; letter-spacing: -.04em; } .breath-ledger-tag i { display: none; } }
         .breathing-session-scroll { min-height: 0; overflow: hidden; }
         .breathing-apple-wrap { width: min(64vw, 270px); aspect-ratio: 1; flex-shrink: 0; }
         .breathing-apple {
@@ -1288,6 +1296,29 @@
                     </div>
                 </div>
 
+                <section id="breath-ledger" class="breath-ledger-page mt-6 mb-10 rounded-2xl border-2 border-[#6b5842] p-4 sm:p-6 shadow-[3px_3px_0_#6b5842]" aria-labelledby="breath-ledger-title">
+                    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-dashed border-[#9b8060] pb-4 mb-5">
+                        <div><span class="block text-[9px] font-black tracking-[.2em] text-[#92744f]">NR AKASAKA ST. / BREATH PASSPORT</span><h3 id="breath-ledger-title" class="text-lg font-black text-[#493a2b]">呼吸の記録帳</h3><p class="text-[10px] text-[#756653]">呼吸の旅で出会ったスタンプと、日々の記録。</p></div>
+                        <span id="breath-ledger-total" class="text-[10px] font-bold text-[#756653]"></span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mb-5" role="tablist" aria-label="呼吸の記録帳">
+                        <button id="breath-ledger-tab-stamps" type="button" role="tab" aria-selected="true" aria-controls="breath-ledger-panel-stamps" class="breath-ledger-tab rounded-lg border-2 border-[#6b5842] bg-[#6b5842] px-2 py-2.5 text-xs font-black text-white">スタンプ帳</button>
+                        <button id="breath-ledger-tab-calendar" type="button" role="tab" aria-selected="false" aria-controls="breath-ledger-panel-calendar" class="breath-ledger-tab rounded-lg border-2 border-[#6b5842] bg-white/70 px-2 py-2.5 text-xs font-black text-[#493a2b]">カレンダー</button>
+                    </div>
+                    <div id="breath-ledger-panel-stamps" role="tabpanel" aria-labelledby="breath-ledger-tab-stamps">
+                        <div id="breath-ledger-stamps" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
+                    </div>
+                    <div id="breath-ledger-panel-calendar" role="tabpanel" aria-labelledby="breath-ledger-tab-calendar" class="hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <button id="breath-ledger-prev" type="button" class="breath-ledger-month-nav" aria-label="前の月"><i class="fa-solid fa-chevron-left"></i></button>
+                            <h4 id="breath-ledger-month" class="text-sm font-black text-[#493a2b]"></h4>
+                            <button id="breath-ledger-next" type="button" class="breath-ledger-month-nav" aria-label="次の月"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                        <div id="breath-ledger-calendar" class="grid grid-cols-7 gap-1 text-center"></div>
+                        <div id="breath-ledger-day-details" class="mt-3" aria-live="polite"></div>
+                    </div>
+                </section>
+
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div class="space-y-3">
                         <h3 class="text-xs font-black text-pdNavy border-b pb-1 flex items-center gap-1"><i class="fa-solid fa-clipboard-list text-pdPink"></i> 思考カルテ</h3>
@@ -2133,6 +2164,9 @@
         let activeBreathPhases = null, breathingModalReturnFocus = null, sessionDurationSeconds = 180;
         const BREATH_STAMP_DELAY_MS = 900;
         const BREATH_STAMP_IDS = ['stamp_001', 'stamp_002', 'stamp_003', 'stamp_004', 'stamp_005'];
+        const BREATH_RECORD_STORAGE_KEY = 'kokoro_local_breath_records';
+        let breathLedgerMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        let breathLedgerSelectedDate = '';
         let breathingStampRevealTimer = null, breathingStampRun = 0;
 
         // ISS-041から別の配列を渡せるよう、呼吸処理はこの配列の形だけに依存させる。
@@ -2802,8 +2836,136 @@
             
             window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
             if (tabId === 'cbt') setTimeout(updateCbtMeters, 30);
-            if (tabId === 'archive') renderAllSavedData();
+            if (tabId === 'archive') { renderAllSavedData(); renderBreathLedger(); }
             updateStationPenguinForTab(tabId);
+        }
+
+        function getBreathLedgerRecords() {
+            try {
+                const records = JSON.parse(storage.getItem(BREATH_RECORD_STORAGE_KEY) || '[]');
+                return Array.isArray(records) ? records.filter(record => record && typeof record === 'object' && !Number.isNaN(Date.parse(record.endedAt))) : [];
+            } catch (error) { return []; }
+        }
+
+        function breathLedgerDateKey(endedAt) {
+            const date = new Date(endedAt);
+            if (Number.isNaN(date.getTime())) return '';
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function breathLedgerStampNumber(stampId) {
+            const match = /^stamp_(00[1-5])$/.exec(String(stampId || ''));
+            return match ? Number(match[1]) : null;
+        }
+
+        function breathLedgerRecordsForMonth() {
+            const records = [];
+            const dateOf = value => {
+                if (!value) return '';
+                const text = String(value);
+                if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+                return breathLedgerDateKey(text);
+            };
+            const add = (key, source, record, label, color, icon) => {
+                if (!key || !record?.id) return;
+                records.push({ key, source, id: record.id, label, color, icon, record });
+            };
+            getBreathLedgerRecords().forEach(record => add(breathLedgerDateKey(record.endedAt), 'breath', record, '呼吸', 'bg-rose-50 text-rose-700 border-rose-300', 'fa-wind'));
+            getLocalData('kokoro_local_cbt_records').forEach(record => add(dateOf(record.date || record.createdAt), 'cbt', record, 'カルテ', 'bg-indigo-50 text-indigo-700 border-indigo-300', 'fa-clipboard-list'));
+            getLocalData('kokoro_local_threegoods_records').forEach(record => add(dateOf(record.date || record.createdAt), 'threegoods', record, '日記', 'bg-amber-50 text-amber-800 border-amber-300', 'fa-moon'));
+            getLocalData('kokoro_local_talk_records').forEach(record => add(dateOf(record.createdAt), 'talk', record, record.userQuery === 'おみくじライブラリから引き当てたお守り言葉' ? 'お守り' : 'トーク', record.userQuery === 'おみくじライブラリから引き当てたお守り言葉' ? 'bg-teal-50 text-teal-800 border-teal-300' : 'bg-sky-50 text-sky-800 border-sky-300', record.userQuery === 'おみくじライブラリから引き当てたお守り言葉' ? 'fa-shield-heart' : 'fa-comments'));
+            getLocalData(COPING_USAGE_STORAGE_KEY).forEach(record => add(dateOf(record.usedAt), 'coping', record, '対処', 'bg-emerald-50 text-emerald-800 border-emerald-300', 'fa-heart'));
+            return records;
+        }
+
+        function renderBreathLedger() {
+            const records = getBreathLedgerRecords();
+            const total = document.getElementById('breath-ledger-total');
+            if (total) total.textContent = `記録 ${records.length}回`;
+            const counts = new Map();
+            records.forEach(record => { const number = breathLedgerStampNumber(record.stampId); if (record.completed && number) counts.set(number, (counts.get(number) || 0) + 1); });
+            const stamps = document.getElementById('breath-ledger-stamps');
+            if (stamps) stamps.innerHTML = BREATH_STAMP_IDS.map((stampId, index) => {
+                const number = index + 1, count = counts.get(number) || 0;
+                const tilt = [-3, 2, -1.5, 2.5, -2][index];
+                return `<article class="breath-ledger-stamp-frame" style="--ledger-tilt:${tilt}deg"><span class="absolute left-2 top-2 text-[10px] font-black tracking-wide text-[#493a2b]">No.${String(number).padStart(3,'0')}</span>${count ? `<img class="breath-ledger-stamp-image" src="assets/stamps/${stampId}.png" alt="No.${String(number).padStart(3,'0')}のスタンプ" loading="lazy"><span class="absolute bottom-1.5 right-2 rounded bg-white/85 px-1.5 py-0.5 text-[9px] font-black text-[#6b5842]">×${count}</span>` : `<span class="mt-4 text-[9px] text-[#9b8060]">未押印</span>`}</article>`;
+            }).join('');
+            renderBreathLedgerCalendar(records);
+        }
+
+        function renderBreathLedgerCalendar(records = getBreathLedgerRecords()) {
+            const monthLabel = document.getElementById('breath-ledger-month');
+            const calendar = document.getElementById('breath-ledger-calendar');
+            if (!calendar) return;
+            const year = breathLedgerMonth.getFullYear(), month = breathLedgerMonth.getMonth();
+            if (monthLabel) monthLabel.textContent = `${year}年${month + 1}月`;
+            const allEvents = breathLedgerRecordsForMonth();
+            const byDate = new Map();
+            allEvents.forEach(event => { if (!byDate.has(event.key)) byDate.set(event.key, []); byDate.get(event.key).push(event); });
+            const firstWeekday = new Date(year, month, 1).getDay(), daysInMonth = new Date(year, month + 1, 0).getDate();
+            const weekdays = ['日','月','火','水','木','金','土'];
+            let html = weekdays.map((day, index) => `<div class="py-1 text-[9px] font-black ${index === 0 ? 'text-rose-600' : index === 6 ? 'text-blue-700' : 'text-[#756653]'}">${day}</div>`).join('');
+            for (let i = 0; i < firstWeekday; i++) html += '<div class="breath-ledger-calendar-cell"></div>';
+            const today = breathLedgerDateKey(new Date().toISOString());
+            for (let day = 1; day <= daysInMonth; day++) {
+                const key = `${year}-${String(month + 1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const dayEvents = byDate.get(key) || [], selected = key === breathLedgerSelectedDate, isToday = key === today;
+                const tags = [...new Map(dayEvents.map(event => [event.source, { ...event, count: dayEvents.filter(item => item.source === event.source).length }])).values()];
+                const maxTags = window.innerWidth <= 420 ? 2 : 3;
+                const visibleTags = tags.slice(0, maxTags), overflow = Math.max(0, tags.length - visibleTags.length);
+                const tagHtml = visibleTags.map(event => `<button type="button" class="breath-ledger-tag ${event.color}" title="${event.label}${event.count > 1 ? ` ${event.count}件` : ''}" onclick="event.stopPropagation(); openBreathLedgerEvent('${key}','${event.source}')"><i class="fa-solid ${event.icon} mr-0.5"></i>${event.label}${event.count > 1 ? ` ×${event.count}` : ''}</button>`).join('');
+                html += `<div class="breath-ledger-calendar-cell rounded-lg border p-1 ${selected ? 'border-[#6b5842] bg-[#f1dfba]' : isToday ? 'border-2 border-rose-500 bg-white/80' : 'border-[#d7cbb6] bg-white/55'}"><button type="button" class="block w-full text-left text-[10px] font-black ${isToday ? 'text-rose-700' : 'text-[#493a2b]'}" aria-label="${month + 1}月${day}日${isToday ? ' 今日' : ''}" aria-pressed="${selected}" onclick="selectBreathLedgerDate('${key}')">${day}${isToday ? '<span class="ml-0.5 text-[7px]">今日</span>' : ''}</button><div class="mt-1 flex flex-col gap-0.5">${tagHtml}${overflow ? `<span class="text-[7px] font-bold text-[#756653]">+${overflow}</span>` : ''}</div></div>`;
+            }
+            calendar.innerHTML = html;
+            renderBreathLedgerDayDetails(allEvents.filter(event => event.key === breathLedgerSelectedDate), breathLedgerSelectedDate);
+        }
+
+        function renderBreathLedgerDayDetails(events, dateKey) {
+            const container = document.getElementById('breath-ledger-day-details');
+            if (!container) return;
+            if (!dateKey) { container.innerHTML = '<p class="rounded-lg border border-dashed border-[#b8a587] px-3 py-4 text-center text-[10px] text-[#756653]">日付を選ぶと、その日の記録が表示されます。</p>'; return; }
+            const [year, month, day] = dateKey.split('-').map(Number);
+            if (!events.length) { container.innerHTML = `<p class="rounded-lg border border-dashed border-[#b8a587] px-3 py-3 text-center text-[10px] text-[#756653]">${year}年${month}月${day}日の記録はありません。</p>`; return; }
+            const breathEvents = events.filter(event => event.source === 'breath').sort((a,b) => Date.parse(a.record.endedAt) - Date.parse(b.record.endedAt));
+            const breathDetails = breathEvents.length ? `<div class="space-y-2">${breathEvents.map(event => {
+                const record = event.record;
+                const date = new Date(record.endedAt), time = `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+                const pattern = BREATH_PATTERNS[record.patternId]?.name || '呼吸法（不明）';
+                const elapsed = Math.max(0, Number(record.elapsedSeconds) || 0), planned = Math.max(0, Number(record.plannedSeconds) || 0);
+                const stampNumber = record.completed ? breathLedgerStampNumber(record.stampId) : null;
+                return `<article class="flex items-start gap-2 rounded-lg border border-[#c9baa2] bg-white/75 p-2.5"><span class="min-w-10 pt-0.5 text-sm font-black text-[#6b5842]">${time}</span><div class="min-w-0 flex-1 text-[10px] text-[#493a2b]"><p class="font-black">${pattern}</p><p class="mt-0.5">実施 ${Math.floor(elapsed / 60)}分${elapsed % 60 ? ` ${elapsed % 60}秒` : ''} ／ 設定 ${Math.floor(planned / 60)}分${planned % 60 ? ` ${planned % 60}秒` : ''}</p><p class="mt-0.5 font-bold ${record.completed ? 'text-teal-700' : 'text-amber-700'}">${record.completed ? '最後まで完了' : '途中で終了'}${stampNumber ? ` ・スタンプ No.${String(stampNumber).padStart(3,'0')}` : ' ・スタンプなし'}</p></div></article>`;
+            }).join('')}</div>` : '';
+            container.innerHTML = `<h5 class="mb-2 text-xs font-black text-[#493a2b]">${year}年${month}月${day}日の記録（${events.length}件）</h5>${breathDetails}<div class="mt-3 flex flex-wrap gap-2">${[...new Set(events.map(event => event.source))].filter(source => source !== 'breath').map(source => `<button type="button" class="breath-ledger-tag ${events.find(event => event.source === source).color}" onclick="openBreathLedgerEvent('${dateKey}','${source}')">${events.find(event => event.source === source).label}を保管庫で見る</button>`).join('')}</div>`;
+        }
+
+        window.openBreathLedgerEvent = function(dateKey, source) {
+            const targets = { cbt: 'archive-cbt-container', threegoods: 'archive-threegoods-container', talk: 'archive-talk-container', coping: 'archive-talk-container' };
+            if (source === 'breath') { breathLedgerSelectedDate = dateKey; setBreathLedgerTab('calendar'); renderBreathLedgerCalendar(); document.getElementById('breath-ledger-day-details')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+            switchTab('archive');
+            if (source === 'cbt') { window.setCbtFilterDate(dateKey); }
+            if (source === 'threegoods') {
+                const records = getLocalData('kokoro_local_threegoods_records');
+                const record = records.find(item => breathLedgerDateKey(item.date || item.createdAt) === dateKey);
+                if (record) window.editThreeGoods(record.id);
+                document.getElementById('archive-threegoods-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+            const target = document.getElementById(targets[source]);
+            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        window.selectBreathLedgerDate = function(dateKey) { breathLedgerSelectedDate = dateKey; renderBreathLedgerCalendar(); };
+
+        function setBreathLedgerTab(tab) {
+            const stampsSelected = tab === 'stamps';
+            document.getElementById('breath-ledger-panel-stamps')?.classList.toggle('hidden', !stampsSelected);
+            document.getElementById('breath-ledger-panel-calendar')?.classList.toggle('hidden', stampsSelected);
+            ['stamps','calendar'].forEach(name => {
+                const button = document.getElementById(`breath-ledger-tab-${name}`), active = (name === 'stamps') === stampsSelected;
+                button?.setAttribute('aria-selected', active ? 'true' : 'false');
+                button?.classList.toggle('bg-[#6b5842]', active); button?.classList.toggle('text-white', active);
+                button?.classList.toggle('bg-white/70', !active); button?.classList.toggle('text-[#493a2b]', !active);
+            });
         }
 
         function setBreathRingProgress(progress) {
@@ -4980,6 +5142,10 @@
             bind('nav-threegoods', 'click', () => switchTab('threegoods'));
             bind('nav-dialogue', 'click', () => switchTab('dialogue'));
             bind('nav-archive', 'click', () => switchTab('archive'));
+            bind('breath-ledger-tab-stamps', 'click', () => setBreathLedgerTab('stamps'));
+            bind('breath-ledger-tab-calendar', 'click', () => setBreathLedgerTab('calendar'));
+            bind('breath-ledger-prev', 'click', () => { breathLedgerMonth = new Date(breathLedgerMonth.getFullYear(), breathLedgerMonth.getMonth() - 1, 1); renderBreathLedger(); });
+            bind('breath-ledger-next', 'click', () => { breathLedgerMonth = new Date(breathLedgerMonth.getFullYear(), breathLedgerMonth.getMonth() + 1, 1); renderBreathLedger(); });
 
             // 設定・ご案内
             bind('btn-help-modal-open', 'click', openHelpModal);
