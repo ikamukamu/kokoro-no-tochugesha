@@ -2966,7 +2966,11 @@
                     const stampNumber = record.completed ? breathLedgerStampNumber(record.stampId) : null;
                     summary = `<p class="font-black">${pattern}</p><p class="mt-0.5">実施 ${Math.floor(elapsed / 60)}分${elapsed % 60 ? ` ${elapsed % 60}秒` : ''} ／ 設定 ${Math.floor(planned / 60)}分${planned % 60 ? ` ${planned % 60}秒` : ''}</p><p class="mt-0.5 font-bold ${record.completed ? 'text-teal-700' : 'text-amber-700'}">${record.completed ? '最後まで完了' : '途中で終了'}${stampNumber ? ` ・スタンプ No.${String(stampNumber).padStart(3,'0')}` : ' ・スタンプなし'}</p>`;
                 } else if (event.source === 'cbt') summary = `<p>思考カルテ：${record.situation || '記録'}</p>`;
-                else if (event.source === 'threegoods') summary = `<p>良いこと日記（3項目）</p>`;
+                else if (event.source === 'threegoods') {
+                    const diaryDate = escapeMyCopingHtml(convertToJapaneseDate(record.date || record.createdAt));
+                    const diaryItems = [record.g1, record.g2, record.g3].map(value => String(value ?? '').trim());
+                    summary = `<div><p class="mb-1 text-[10px] font-bold text-[#6b5842]">${diaryDate}</p><ol class="list-decimal space-y-1 pl-4">${diaryItems.map(value => `<li class="whitespace-pre-wrap break-words">${value ? escapeMyCopingHtml(value) : '<span class="text-[10px] text-[#8b7b65]">（未入力）</span>'}</li>`).join('')}</ol></div>`;
+                }
                 else if (event.source === 'talk') summary = `<p>${record.characterName || '駅長'}：${record.userQuery || '保管した相談内容'}</p>`;
                 else if (event.source === 'omamori') summary = `<p>${record.characterName || 'お守り言葉'}：${record.text || '保管した言葉'}</p>`;
                 else if (event.source === 'coping') summary = `<p>コーピング：${record.title || '利用記録'}</p>`;
